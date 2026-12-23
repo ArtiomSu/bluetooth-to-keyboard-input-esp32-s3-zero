@@ -12,6 +12,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -35,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.terminal_heat_sink.bluetoothtokeyboardinput.ui.viewmodel.BleViewModel
 
@@ -46,6 +49,7 @@ fun SendScreen(
 ) {
     val pendingShareText by viewModel.pendingShareText.collectAsState()
     var text by rememberSaveable { mutableStateOf(pendingShareText ?: "") }
+    var isTextVisible by rememberSaveable { mutableStateOf(false) }
     val isBusy          by viewModel.isBusy.collectAsState()
     val statusMessage   by viewModel.statusMessage.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -112,10 +116,27 @@ fun SendScreen(
                     .fillMaxWidth()
                     .weight(1f),
                 placeholder = { Text("Enter text here…") },
+                visualTransformation = if (isTextVisible) {
+                    androidx.compose.ui.text.input.VisualTransformation.None
+                } else {
+                    androidx.compose.ui.text.input.PasswordVisualTransformation()
+                },
                 trailingIcon = {
-                    if (text.isNotEmpty()) {
-                        IconButton(onClick = { text = "" }) {
-                            Icon(Icons.Default.Clear, contentDescription = "Clear")
+                    Row {
+                        IconButton(onClick = { isTextVisible = !isTextVisible }) {
+                            Icon(
+                                imageVector = if (isTextVisible) {
+                                    Icons.Default.VisibilityOff
+                                } else {
+                                    Icons.Default.Visibility
+                                },
+                                contentDescription = if (isTextVisible) "Hide text" else "Show text",
+                            )
+                        }
+                        if (text.isNotEmpty()) {
+                            IconButton(onClick = { text = "" }) {
+                                Icon(Icons.Default.Clear, contentDescription = "Clear")
+                            }
                         }
                     }
                 },
@@ -177,6 +198,21 @@ fun SendScreen(
                     )
                     Text("\"$clipPreview\" + ↵")
                 }
+            }
+            Spacer(Modifier.height(12.dp))
+            Button(
+                onClick = {
+                    clipboardManager.setText(AnnotatedString("cleared"))
+                    clipText = "cleared"
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(
+                    Icons.Default.Clear,
+                    contentDescription = null,
+                    modifier = Modifier.padding(end = 8.dp),
+                )
+                Text("Clear clipboard")
             }
             Spacer(Modifier.height(16.dp))
         }
